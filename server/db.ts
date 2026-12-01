@@ -353,6 +353,36 @@ export async function getEvidenceByCase(
     .offset(offset);
 }
 
+/** Toda la evidencia del usuario, de todos sus casos, con el caso al que
+ *  pertenece. Alimenta la página /evidencia (antes un placeholder). */
+export async function getAllEvidence(
+  userId: number,
+  limit = 50,
+  offset = 0
+) {
+  const db = await getDb();
+  if (!db) return [];
+  return db
+    .select({
+      id: evidence.id,
+      caseId: evidence.caseId,
+      originalName: evidence.originalName,
+      mimeType: evidence.mimeType,
+      sizeBytes: evidence.sizeBytes,
+      evidenceType: evidence.evidenceType,
+      isKeyEvidence: evidence.isKeyEvidence,
+      createdAt: evidence.createdAt,
+      caseTitle: cases.title,
+      caseNumber: cases.caseNumber,
+    })
+    .from(evidence)
+    .innerJoin(cases, eq(evidence.caseId, cases.id))
+    .where(eq(evidence.userId, userId))
+    .orderBy(desc(evidence.createdAt))
+    .limit(limit)
+    .offset(offset);
+}
+
 export async function getEvidenceById(id: number, userId: number) {
   const sdb = await getScopedDb(userId);
   if (!sdb) return null;

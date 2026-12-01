@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   createEvidence,
   deleteEvidence,
+  getAllEvidence,
   getEvidenceByCase,
   getEvidenceById,
   getSubscription,
@@ -79,6 +80,18 @@ export const evidenceRouter = router({
       const item = await getEvidenceById(input.id, ctx.user.id);
       if (!item) throw new TRPCError({ code: "NOT_FOUND" });
       return item;
+    }),
+
+  /** Toda la evidencia del usuario, de todos sus casos. Página /evidencia. */
+  listAll: protectedProcedure
+    .input(
+      z.object({
+        limit: z.number().min(1).max(100).default(50),
+        offset: z.number().min(0).default(0),
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      return getAllEvidence(ctx.user.id, input.limit, input.offset);
     }),
 
   upload: protectedProcedure

@@ -501,11 +501,19 @@ export default function Dashboard() {
   const statCardsRef = useRef<HTMLDivElement>(null);
   const emptyIconRef = useRef<SVGSVGElement>(null);
 
-  const storageGB = sub ? sub.storageUsedBytes / 1024 / 1024 / 1024 : 0;
-  const storageLimGB = sub ? sub.storageLimitBytes / 1024 / 1024 / 1024 : 0;
-  const storePct = sub
-    ? Math.round((sub.storageUsedBytes / sub.storageLimitBytes) * 100)
-    : 0;
+  // El límite del plan Free son 500 MB: formatear siempre en GB redondeaba
+  // el uso (118.8 KB) a "0.0 GB" y el límite a "0 GB". Mismo formato que
+  // la página de suscripción (KB/MB/GB según el tamaño).
+  const formatBytes = (bytes: number) => {
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    if (bytes < 1024 * 1024 * 1024)
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+  };
+  const storePct =
+    sub && sub.storageLimitBytes > 0
+      ? Math.round((sub.storageUsedBytes / sub.storageLimitBytes) * 100)
+      : 0;
   const analysesPct = sub
     ? Math.round((sub.analysesUsed / sub.analysesLimit) * 100)
     : 0;
@@ -683,8 +691,10 @@ export default function Dashboard() {
             />
             <StatCard
               label="Almacenamiento"
-              value={sub ? `${storageGB.toFixed(1)} GB` : "—"}
-              sub={sub ? `de ${storageLimGB.toFixed(0)} GB` : undefined}
+              value={sub ? formatBytes(sub.storageUsedBytes) : "—"}
+              sub={
+                sub ? `de ${formatBytes(sub.storageLimitBytes)}` : undefined
+              }
               icon={FileSearch}
               accent={storePct > 80 ? "bg-rose-500/15" : undefined}
               progress={storePct}
@@ -801,7 +811,8 @@ export default function Dashboard() {
                         Almacenamiento
                       </p>
                       <p className="text-[11px] text-white/55 mt-0.5">
-                        {storageGB.toFixed(1)} GB / {storageLimGB.toFixed(0)} GB
+                        {formatBytes(sub?.storageUsedBytes ?? 0)} /{" "}
+                        {formatBytes(sub?.storageLimitBytes ?? 0)}
                       </p>
                     </div>
                   </div>
