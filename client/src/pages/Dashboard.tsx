@@ -518,6 +518,13 @@ export default function Dashboard() {
 
   useGSAP(
     () => {
+      // No animar mientras se muestra el skeleton o el error: .stat-card y
+      // .section-fade aún no existen en el DOM y dashboardRef es null, así
+      // que GSAP avisaba "target not found" e "Invalid scope" y la
+      // animación de entrada nunca se ejecutaba. Al terminar la carga el
+      // efecto se vuelve a ejecutar (dependencies) ya con el contenido real.
+      if (casesLoading || casesError) return;
+
       // fromTo + immediateRender: false: the cards render at their natural
       // (visible) state until the tween actually runs, and clearProps
       // removes every inline style afterwards. A plain gsap.from() hides
@@ -563,13 +570,13 @@ export default function Dashboard() {
         });
       }
     },
-    { scope: dashboardRef }
+    { scope: dashboardRef, dependencies: [casesLoading, casesError] }
   );
 
   if (casesLoading) {
     return (
       <DashboardLayout>
-        <div className="min-h-screen bg-[#0e0e11]">
+        <div ref={dashboardRef} className="min-h-screen bg-[#0e0e11]">
           <div className="relative mx-auto max-w-5xl px-4 py-8">
             <DashboardSkeleton />
           </div>
